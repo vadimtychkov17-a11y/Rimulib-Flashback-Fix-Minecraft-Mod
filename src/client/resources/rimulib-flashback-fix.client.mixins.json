@@ -2,7 +2,9 @@
 	"required": true,
 	"package": "com.fix.rimulib.client.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": [],
+	"client": [
+		"ReplayContextTrackerMixin"
+	],
 	"injectors": {
 		"defaultRequire": 1
 	},

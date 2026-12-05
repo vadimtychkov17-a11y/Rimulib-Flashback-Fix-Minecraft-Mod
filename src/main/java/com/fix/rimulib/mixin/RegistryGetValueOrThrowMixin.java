@@ -1,5 +1,6 @@
 package com.fix.rimulib.mixin;
 
+import com.fix.rimulib.ReplayContext;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,12 +30,17 @@ public interface RegistryGetValueOrThrowMixin<T> {
     }
 
     /**
-     * True only when the current thread is the client render thread and the
-     * call stack passes through Flashback's replay handling or Rimulib itself.
-     * This guarantees we never affect live servers/singleplayer worlds.
+     * True while a Flashback replay level is active (tracked by the client-side
+     * ReplayContextTrackerMixin) OR the call stack passes through Flashback /
+     * Rimulib code. Either signal is enough; both guarantee we never affect
+     * live servers / normal singleplayer worlds.
      */
     @Unique
     private static boolean rimulibfix$isReplayContext() {
+        if (ReplayContext.isActive()) {
+            return true;
+        }
+
         Thread current = Thread.currentThread();
         // Replays are only ever rendered on the Minecraft client render thread.
         if (!"Render thread".equals(current.getName())) {
@@ -78,7 +84,16 @@ public interface RegistryGetValueOrThrowMixin<T> {
             // resolving dimensions for the Flashback replay.
             T overworld = registry.getValue(net.minecraft.resources.ResourceKey
                     .create(registry.key(), net.minecraft.resources.Identifier.withDefaultNamespace("overworld")));
-            cir.setReturnValue(overworld);
+            if (overworld != null) {
+                cir.setReturnValue(overworld);
+            } else {
+                // Registry isn't dimensions (some other reg with our namespace in key):
+                // return any present element instead of throwing.
+                java.util.Iterator<T> it = registry.iterator();
+                if (it.hasNext()) {
+                    cir.setReturnValue(it.next());
+                }
+            }
         }
     }
 }
