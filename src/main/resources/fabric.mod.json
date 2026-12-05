@@ -23,7 +23,14 @@
 		]
 	},
 	"mixins": [
-		"rimulib-flashback-fix.mixins.json"
+		{
+			"config": "rimulib-flashback-fix.mixins.json",
+			"default": true
+		},
+		{
+			"config": "rimulib-flashback-fix.client.mixins.json",
+			"environment": "client"
+		}
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
